@@ -1,0 +1,6 @@
+{
+  "name": "SURAKSHA AI",
+  "description": "Unified digital safety and cybercrime response prototype featuring FraudSOS analysis, multilingual prompt-injection screening, local perceptual media fingerprinting, and SHA-256 event history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
