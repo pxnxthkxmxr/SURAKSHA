@@ -1,4 +1,4 @@
-import { IncidentStatus, ModuleType, ResponseOutcome, RiskLevel } from '../types';
+import { IncidentStatus, ModuleType, ReportStatus, ResponseOutcome, RiskLevel } from '../types';
 
 export function formatModuleLabel(module: ModuleType): string {
   switch (module) {
@@ -73,6 +73,42 @@ export function outcomeTextClass(outcome: ResponseOutcome): string {
       return 'text-[#B91C1C] font-medium';
     default:
       return 'text-[#B45309] font-medium';
+  }
+}
+
+export function formatReportStatusLabel(status: ReportStatus): string {
+  switch (status) {
+    case 'draft':
+      return 'Draft';
+    case 'ready':
+      return 'Ready for review';
+    case 'submitted':
+      return 'Submitted (demo)';
+    case 'acknowledged':
+      return 'Acknowledged';
+    case 'action_taken':
+      return 'Action taken';
+    case 'rejected':
+      return 'Rejected';
+    case 'follow_up_needed':
+      return 'Follow-up needed';
+  }
+}
+
+export function reportStatusTextClass(status: ReportStatus): string {
+  switch (status) {
+    case 'acknowledged':
+    case 'action_taken':
+      return 'text-[#15803D] font-semibold';
+    case 'rejected':
+    case 'follow_up_needed':
+      return 'text-[#B91C1C] font-semibold';
+    case 'submitted':
+      return 'text-[#1D4ED8] font-semibold';
+    case 'ready':
+      return 'text-[#B45309] font-semibold';
+    default:
+      return 'text-[#475569] font-medium';
   }
 }
 

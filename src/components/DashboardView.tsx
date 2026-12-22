@@ -26,6 +26,9 @@ interface DashboardViewProps {
   onVerifyChain: () => void;
   onOpenIncident: (incidentId: string) => void;
   onNavigate: (section: NavSection) => void;
+  isCloudSignedIn?: boolean;
+  onLoadSampleData?: () => void;
+  loadingSamples?: boolean;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -35,6 +38,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onVerifyChain,
   onOpenIncident,
   onNavigate,
+  isCloudSignedIn = false,
+  onLoadSampleData,
+  loadingSamples = false,
 }) => {
   const [query, setQuery] = useState('');
   const [moduleFilter, setModuleFilter] = useState<'all' | ModuleType>('all');
@@ -321,19 +327,46 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {filtered.length === 0 ? (
           <div className="px-6 py-12 text-center">
             <ShieldAlert className="w-8 h-8 text-[#94A3B8] mx-auto" />
-            <p className="mt-3 text-sm font-medium text-[#0F172A]">No matching incidents</p>
-            <p className="mt-1 text-xs text-[#64748B]">
-              Try clearing your filters or run a new analysis in FraudSOS, AI Security, or Privacy Protection.
+            <p className="mt-3 text-sm font-medium text-[#0F172A]">
+              {incidents.length === 0 && isCloudSignedIn
+                ? 'Your cloud workspace is empty'
+                : 'No matching incidents'}
             </p>
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="mt-4 px-4 py-2 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md"
-              >
-                Reset filters
-              </button>
-            )}
+            <p className="mt-1 text-xs text-[#64748B] max-w-md mx-auto">
+              {incidents.length === 0 && isCloudSignedIn
+                ? 'Analyze a message in FraudSOS to log your first private incident, or load the optional sample demo incidents.'
+                : 'Try clearing your filters or run a new analysis in FraudSOS, AI Security, or Privacy Protection.'}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="px-4 py-2 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md"
+                >
+                  Reset filters
+                </button>
+              )}
+              {incidents.length === 0 && isCloudSignedIn && onLoadSampleData && (
+                <button
+                  type="button"
+                  disabled={loadingSamples}
+                  onClick={onLoadSampleData}
+                  className="px-4 py-2 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md disabled:opacity-60"
+                >
+                  {loadingSamples ? 'Loading samples…' : 'Load sample demo incidents'}
+                </button>
+              )}
+              {incidents.length === 0 && isCloudSignedIn && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('fraud')}
+                  className="px-4 py-2 text-xs font-medium text-[#334155] border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-md"
+                >
+                  Open FraudSOS
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <div className="overflow-x-auto">

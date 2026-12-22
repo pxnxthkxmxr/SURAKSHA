@@ -1,0 +1,211 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global hardened primitives ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    // ---- Entity Validation Blueprints ----
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'role', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid == userId && data.uid == request.auth.uid && isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        isValidOptionalString(data, 'photoURL', 500) &&
+        data.role is string && data.role == 'analyst' &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidIncident(data, userId, incidentId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'caseCode', 'module', 'title', 'summary', 'risk', 'status',
+          'createdAtIso', 'updatedAtIso', 'nextAction', 'explanation', 'complaintDraft',
+          'responseOutcome', 'responseChannel', 'clues', 'checklist', 'responseHistory',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'caseCode', 'module', 'title', 'summary', 'risk', 'status',
+          'createdAtIso', 'updatedAtIso', 'nextAction', 'explanation', 'complaintDraft',
+          'responseOutcome', 'responseChannel', 'clues', 'checklist', 'responseHistory',
+          'reports', 'fraudMeta', 'aiMeta', 'privacyMeta', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == incidentId && isValidId(data.id) &&
+        data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid &&
+        data.caseCode is string && data.caseCode.size() >= 4 && data.caseCode.size() <= 32 && data.caseCode.matches('^[A-Z0-9\\-]+$') &&
+        data.module in ['fraud', 'ai_security', 'privacy'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 180 &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 600 &&
+        data.risk in ['high', 'medium', 'low'] &&
+        data.status in ['new', 'in_review', 'escalated', 'resolved', 'closed'] &&
+        data.createdAtIso is string && data.createdAtIso.size() >= 1 && data.createdAtIso.size() <= 64 &&
+        data.updatedAtIso is string && data.updatedAtIso.size() >= 1 && data.updatedAtIso.size() <= 64 &&
+        data.nextAction is string && data.nextAction.size() <= 300 &&
+        data.explanation is string && data.explanation.size() <= 2000 &&
+        data.complaintDraft is string && data.complaintDraft.size() <= 12000 &&
+        data.responseOutcome in ['pending', 'acknowledged', 'removed', 'rejected', 'overdue'] &&
+        data.responseChannel is string && data.responseChannel.size() <= 120 &&
+        data.clues is list && data.clues.size() <= 25 && (data.clues.size() == 0 || data.clues[0] is map) &&
+        data.checklist is list && data.checklist.size() <= 20 && (data.checklist.size() == 0 || data.checklist[0] is map) &&
+        data.responseHistory is list && data.responseHistory.size() <= 40 && (data.responseHistory.size() == 0 || data.responseHistory[0] is map) &&
+        (!('reports' in data) || (data.reports is list && data.reports.size() <= 15 && (data.reports.size() == 0 || data.reports[0] is map))) &&
+        (!('fraudMeta' in data) || data.fraudMeta is map) &&
+        (!('aiMeta' in data) || data.aiMeta is map) &&
+        (!('privacyMeta' in data) || data.privacyMeta is map) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAsset(data, userId, assetId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'label', 'category', 'mediaKind', 'dHash', 'aHash',
+          'width', 'height', 'registeredAt', 'note', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'label', 'category', 'mediaKind', 'dHash', 'aHash',
+          'width', 'height', 'registeredAt', 'note', 'sampleKey', 'createdAt'
+        ]) &&
+        data.id is string && data.id == assetId && isValidId(data.id) &&
+        data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 140 &&
+        data.category is string && data.category.size() <= 80 &&
+        data.mediaKind in ['image', 'video_frame'] &&
+        data.dHash is string && data.dHash.size() == 16 && data.dHash.matches('^[0-9a-fA-F]{16}$') &&
+        data.aHash is string && data.aHash.size() == 16 && data.aHash.matches('^[0-9a-fA-F]{16}$') &&
+        data.width is number && data.width > 0 && data.width <= 16000 &&
+        data.height is number && data.height > 0 && data.height <= 16000 &&
+        data.registeredAt is string && data.registeredAt.size() <= 64 &&
+        data.note is string && data.note.size() <= 400 &&
+        isValidOptionalString(data, 'sampleKey', 80) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAuditEvent(data, userId, eventId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'sequence', 'timestamp', 'actor', 'action', 'summary',
+          'prevHash', 'hash', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'sequence', 'timestamp', 'incidentId', 'caseCode',
+          'actor', 'action', 'summary', 'prevHash', 'hash', 'createdAt'
+        ]) &&
+        data.id is string && data.id == eventId && isValidId(data.id) &&
+        data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid &&
+        data.sequence is int && data.sequence >= 1 &&
+        data.timestamp is string && data.timestamp.size() <= 64 &&
+        isValidOptionalString(data, 'incidentId', 128) &&
+        isValidOptionalString(data, 'caseCode', 32) &&
+        data.actor is string && data.actor.size() >= 1 && data.actor.size() <= 80 &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 120 &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 600 &&
+        data.prevHash is string && data.prevHash.size() == 64 && data.prevHash.matches('^[0-9a-f]{64}$') &&
+        data.hash is string && data.hash.size() == 64 && data.hash.matches('^[0-9a-f]{64}$') &&
+        data.createdAt is timestamp;
+    }
+
+    // ---- Private User Profile (PII isolated strictly to owner) ----
+    match /users/{userId}/private/{docId} {
+      allow get: if isValidId(userId) && isValidId(docId) && docId == 'info' && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isValidId(docId) && docId == 'info' &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isValidId(docId) && docId == 'info' &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().role == existing().role &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'email', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // ---- Per-User Incidents ----
+    match /users/{userId}/incidents/{incidentId} {
+      allow get: if isValidId(userId) && isValidId(incidentId) && isOwner(userId);
+      allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(userId) && isValidId(incidentId) &&
+        isOwner(userId) &&
+        isValidIncident(incoming(), userId, incidentId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isValidId(incidentId) &&
+        isOwner(userId) &&
+        isValidIncident(incoming(), userId, incidentId) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().caseCode == existing().caseCode &&
+        incoming().module == existing().module &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().createdAtIso == existing().createdAtIso &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt', 'updatedAtIso', 'nextAction']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['complaintDraft', 'updatedAt', 'updatedAtIso']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['checklist', 'updatedAt', 'updatedAtIso']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['responseOutcome', 'responseHistory', 'nextAction', 'updatedAt', 'updatedAtIso']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['reports', 'responseOutcome', 'responseHistory', 'nextAction', 'updatedAt', 'updatedAtIso'])
+        );
+      allow delete: if isValidId(userId) && isValidId(incidentId) && isOwner(userId);
+    }
+
+    // ---- Per-User Perceptual Asset Fingerprints (no raw media) ----
+    match /users/{userId}/assets/{assetId} {
+      allow get: if isValidId(userId) && isValidId(assetId) && isOwner(userId);
+      allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(userId) && isValidId(assetId) &&
+        isOwner(userId) &&
+        isValidAsset(incoming(), userId, assetId) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(userId) && isValidId(assetId) && isOwner(userId);
+    }
+
+    // ---- Per-User Append-Only SHA-256 Audit Events ----
+    match /users/{userId}/auditEvents/{eventId} {
+      allow get: if isValidId(userId) && isValidId(eventId) && isOwner(userId);
+      allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(userId) && isValidId(eventId) &&
+        isOwner(userId) &&
+        isValidAuditEvent(incoming(), userId, eventId) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(userId) && isValidId(eventId) && isOwner(userId);
+    }
+  }
+}

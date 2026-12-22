@@ -1,0 +1,357 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile stored under the authenticated owner path.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name from Google Sign-In or user edit.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email (PII isolated to owner).",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional profile avatar URL.",
+          "maxLength": 500
+        },
+        "role": {
+          "type": "string",
+          "description": "Fixed client role; users cannot escalate privileges.",
+          "enum": ["analyst"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "Incident": {
+      "title": "Incident",
+      "description": "Per-user safety incident record across FraudSOS, AI Security, and Privacy Protection.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "caseCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "module": {
+          "type": "string",
+          "enum": ["fraud", "ai_security", "privacy"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "risk": {
+          "type": "string",
+          "enum": ["high", "medium", "low"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "in_review", "escalated", "resolved", "closed"]
+        },
+        "createdAtIso": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "updatedAtIso": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "nextAction": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "explanation": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "complaintDraft": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "responseOutcome": {
+          "type": "string",
+          "enum": ["pending", "acknowledged", "removed", "rejected", "overdue"]
+        },
+        "responseChannel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "clues": {
+          "type": "array",
+          "description": "Bounded list of detected clue maps (max 25)."
+        },
+        "checklist": {
+          "type": "array",
+          "description": "Bounded list of first-hour checklist items (max 20)."
+        },
+        "responseHistory": {
+          "type": "array",
+          "description": "Bounded list of simulated response updates (max 40)."
+        },
+        "reports": {
+          "type": "array",
+          "description": "Bounded list of simulated Report & Escalate records (max 15)."
+        },
+        "fraudMeta": {
+          "type": "object",
+          "description": "Optional FraudSOS metadata."
+        },
+        "aiMeta": {
+          "type": "object",
+          "description": "Optional AI Security metadata."
+        },
+        "privacyMeta": {
+          "type": "object",
+          "description": "Optional Privacy Protection metadata."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "caseCode",
+        "module",
+        "title",
+        "summary",
+        "risk",
+        "status",
+        "createdAtIso",
+        "updatedAtIso",
+        "nextAction",
+        "explanation",
+        "complaintDraft",
+        "responseOutcome",
+        "responseChannel",
+        "clues",
+        "checklist",
+        "responseHistory",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RegisteredAsset": {
+      "title": "RegisteredAsset",
+      "description": "Per-user perceptual fingerprint metadata (never stores original media).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "mediaKind": {
+          "type": "string",
+          "enum": ["image", "video_frame"]
+        },
+        "dHash": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 16,
+          "pattern": "^[0-9a-fA-F]{16}$"
+        },
+        "aHash": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 16,
+          "pattern": "^[0-9a-fA-F]{16}$"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "registeredAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "sampleKey": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "label",
+        "category",
+        "mediaKind",
+        "dHash",
+        "aHash",
+        "width",
+        "height",
+        "registeredAt",
+        "note",
+        "createdAt"
+      ]
+    },
+    "AuditEvent": {
+      "title": "AuditEvent",
+      "description": "Append-only per-user SHA-256 hash-chained event record.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sequence": {
+          "type": "number"
+        },
+        "timestamp": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "incidentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "caseCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "actor": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "action": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "prevHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "hash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "sequence",
+        "timestamp",
+        "actor",
+        "action",
+        "summary",
+        "prevHash",
+        "hash",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Private user profile containing verified email (strictly owner-readable and owner-writable)."
+    },
+    "/users/{userId}/incidents/{incidentId}": {
+      "schema": { "$ref": "Incident" },
+      "description": "Private per-user incidents across FraudSOS, AI Security, and Privacy Protection."
+    },
+    "/users/{userId}/assets/{assetId}": {
+      "schema": { "$ref": "RegisteredAsset" },
+      "description": "Private per-user perceptual media fingerprints (hashes only, never raw media)."
+    },
+    "/users/{userId}/auditEvents/{eventId}": {
+      "schema": { "$ref": "AuditEvent" },
+      "description": "Private per-user append-only SHA-256 event log."
+    }
+  }
+}

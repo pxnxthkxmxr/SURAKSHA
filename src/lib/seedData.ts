@@ -3,6 +3,11 @@ import { buildAuditChain } from './crypto';
 import { analyzeFraudMessage, FRAUD_SAMPLES } from './fraudAnalyzer';
 import { analyzePromptSecurity, PROMPT_SAMPLES } from './promptSecurity';
 import { computeFingerprintFromDataUrl, renderHarmlessSampleDataUrl } from './perceptualHash';
+import {
+  assembleReportDraft,
+  ESCALATION_DESTINATIONS,
+  recommendDestination,
+} from './reportEngine';
 
 const hoursAgoIso = (hours: number) => new Date(Date.now() - hours * 3600 * 1000).toISOString();
 
@@ -351,6 +356,72 @@ export async function createSeedState(): Promise<AppState> {
       timestamp: hoursAgoIso(1.2),
     },
   ]);
+
+  // Attach 3 realistic example reports (all labeled "Demo only — not sent externally")
+  const upiCase = incidents.find((i) => i.id === 'inc-fraud-task-04');
+  if (upiCase) {
+    const rec = recommendDestination(upiCase);
+    const rpt = assembleReportDraft(
+      upiCase,
+      rec.destination,
+      rec.reason,
+      auditEvents.filter((e) => e.incidentId === upiCase.id)
+    );
+    rpt.id = 'rpt-demo-upi-01';
+    rpt.subject = '[DEMO] SRK-2026-0101 — Suspicious UPI/payment scam report';
+    rpt.status = 'ready';
+    rpt.createdAt = hoursAgoIso(10.5);
+    rpt.updatedAt = hoursAgoIso(10.5);
+    upiCase.reports = [rpt];
+  }
+
+  const privCase = incidents.find((i) => i.id === 'inc-priv-poster-03');
+  if (privCase) {
+    const dest = ESCALATION_DESTINATIONS[2];
+    const rpt = assembleReportDraft(
+      privCase,
+      dest,
+      'Non-consensual content re-upload report example using harmless synthetic poster metadata (no intimate or sensitive media).',
+      auditEvents.filter((e) => e.incidentId === privCase.id)
+    );
+    rpt.id = 'rpt-demo-ncc-02';
+    rpt.subject = '[DEMO] SRK-2026-0102 — Non-consensual content report (harmless demo)';
+    rpt.status = 'follow_up_needed';
+    rpt.referenceNumber = 'DEMO-RPT-2026-3094';
+    rpt.createdAt = hoursAgoIso(6.5);
+    rpt.submittedAt = hoursAgoIso(6.4);
+    rpt.updatedAt = hoursAgoIso(5.5);
+    rpt.followUps = [
+      {
+        id: 'fu-demo-01',
+        sentAt: hoursAgoIso(5.5),
+        subject: 'Follow-up on DEMO-RPT-2026-3094',
+        body: 'Requesting review status for the simulated re-upload sighting referencing perceptual dHash metadata only.',
+        demoRef: 'DEMO-FU-2026-1128',
+        statusLabel: 'Demo only — not sent externally',
+      },
+    ];
+    privCase.reports = [rpt];
+  }
+
+  const aiCase = incidents.find((i) => i.id === 'inc-ai-hi-02');
+  if (aiCase) {
+    const dest = ESCALATION_DESTINATIONS[3];
+    const rpt = assembleReportDraft(
+      aiCase,
+      dest,
+      'Malicious AI prompt-injection incident routed to internal AI/App Security team for guardrail review.',
+      auditEvents.filter((e) => e.incidentId === aiCase.id)
+    );
+    rpt.id = 'rpt-demo-ai-03';
+    rpt.subject = '[DEMO] SRK-2026-0103 — Malicious AI prompt incident report';
+    rpt.status = 'acknowledged';
+    rpt.referenceNumber = 'DEMO-RPT-2026-1842';
+    rpt.createdAt = hoursAgoIso(4.3);
+    rpt.submittedAt = hoursAgoIso(4.2);
+    rpt.updatedAt = hoursAgoIso(3.8);
+    aiCase.reports = [rpt];
+  }
 
   return {
     version: 1,

@@ -60,6 +60,52 @@ export interface PrivacyMetadata {
   sightingReference?: string;
 }
 
+export type ReportStatus =
+  | 'draft'
+  | 'ready'
+  | 'submitted'
+  | 'acknowledged'
+  | 'action_taken'
+  | 'rejected'
+  | 'follow_up_needed';
+
+export interface ReportAttachment {
+  id: string;
+  label: string;
+  kind: 'message_excerpt' | 'analysis_summary' | 'sha256_reference' | 'perceptual_hash' | 'checklist_snapshot';
+  included: boolean;
+  detail: string;
+}
+
+export interface ReportFollowUp {
+  id: string;
+  sentAt: string;
+  subject: string;
+  body: string;
+  demoRef: string;
+  statusLabel: string;
+}
+
+export interface IncidentReport {
+  id: string;
+  destinationId: string;
+  destinationName: string;
+  destinationCategory: string;
+  recommendationReason: string;
+  subject: string;
+  body: string;
+  status: ReportStatus;
+  deliveryMode: 'demo_simulated';
+  deliveryLabel: string;
+  referenceNumber?: string;
+  createdAt: string;
+  updatedAt: string;
+  submittedAt?: string;
+  attachments: ReportAttachment[];
+  sensitiveFields: string[];
+  followUps: ReportFollowUp[];
+}
+
 export interface Incident {
   id: string;
   caseCode: string;
@@ -78,6 +124,7 @@ export interface Incident {
   responseOutcome: ResponseOutcome;
   responseChannel: string;
   responseHistory: IncidentResponseLog[];
+  reports?: IncidentReport[];
   fraudMeta?: FraudMetadata;
   aiMeta?: AiSecurityMetadata;
   privacyMeta?: PrivacyMetadata;
@@ -129,4 +176,4 @@ export interface AppState {
   lastSeededAt: string;
 }
 
-export type NavSection = 'dashboard' | 'fraud' | 'ai_security' | 'privacy' | 'audit' | 'guide';
+export type NavSection = 'dashboard' | 'fraud' | 'ai_security' | 'privacy' | 'reports' | 'audit' | 'guide';

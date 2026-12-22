@@ -5,9 +5,10 @@ A clean, local-first prototype of **SURAKSHA AI**, a unified digital safety and 
 ## Stack choice (and why)
 
 - **React 19 + TypeScript + Vite + Tailwind CSS v4**: Fast startup, clean modular components, zero backend setup required for a judge demo.
+- **Firebase Auth (Google Sign-In) & Firestore**: Optional user login storing each signed-in user's private profile, incidents, perceptual hashes, and append-only SHA-256 event history. Guest Demo Mode remains fully usable locally without signing in.
 - **Browser Web Crypto API (`crypto.subtle.digest`)**: Computes genuine SHA-256 hashes for the tamper-evident event chain directly in the browser.
 - **HTML5 Canvas API**: Generates synthetic harmless demo screenshots/test media and computes real 64-bit perceptual fingerprints (**dHash** + **aHash**) locally in memory without storing or uploading original media.
-- **`localStorage`**: Persists only demo records, edited drafts, perceptual hashes, and SHA-256 event history across page reloads, paired with a one-click **Reset demo data** button.
+- **`localStorage`**: Persists Guest Demo Mode records locally across reloads, paired with a one-click **Reset demo data** button.
 
 ## Setup and run commands
 
@@ -45,6 +46,22 @@ On first launch, the app seeds:
 4. **2:05–2:45 — Privacy Protection & simulated takedown**: Open **Privacy Protection**, compare **Resized + Watermarked Copy** against the registered poster to inspect the real 8×8 dHash grids and similarity percentage, compare the **Unrelated Campus Event Card** to show low similarity, then click **Log simulated sighting** with the editable takedown draft.
 5. **2:45–3:00 — Case tracking & SHA-256 tamper check**: Open any incident to update its status or simulated response (`Acknowledged`, `Removed`, `Rejected`, `Overdue`). Then open **Event log**, click **Alter text** on any row, click **Verify SHA-256 chain** to prove break detection, and click **Restore** to re-verify cleanly.
 
+## Report & Escalate (Simulated flow & production design)
+
+All three modules (**FraudSOS**, **Privacy Protection**, and **AI Security**) share a single **Report & Escalate** workflow available inside every incident's **Report & Escalate** tab and in the dedicated sidebar hub:
+
+- **3 seeded example reports**:
+  1. **Suspicious UPI/payment scam** (`SRK-2026-0101`, status: *Ready for review*, destination: *Bank / Payment Provider Fraud Desk (Demo)*).
+  2. **Non-consensual content report** (`SRK-2026-0102`, harmless synthetic poster metadata only—no intimate/sensitive media, status: *Follow-up needed*, ref `DEMO-RPT-2026-3094`).
+  3. **Malicious AI prompt incident** (`SRK-2026-0103`, status: *Acknowledged*, ref `DEMO-RPT-2026-1842`).
+- **Simulated behavior only**: Every destination is a generic mock category with zero invented email addresses, phone numbers, API endpoints, or official reporting procedures. Every submission requires explicit confirmation in a modal, returns a demo reference number (e.g., `DEMO-RPT-2026-XXXX`), logs to the SHA-256 event history, and is labeled **“Demo only — not sent externally.”**
+- **What would be required for real integrations**:
+  1. Administrator-configured, verified official APIs or authorized email relays (kept disabled until verified).
+  2. Server-side least-privilege credentials stored in secrets—never exposed to browser code.
+  3. Mandatory human review showing the exact destination, full message text, evidence manifest, and flagged sensitive fields before each individual submission—never sending automatically in the background.
+  4. Minimal personal-data retention (recording delivery status and reference IDs without storing unnecessary sensitive content or raw media).
+  5. Fallback export (`.txt` / `.json`) and plain official-channel instructions whenever no verified integration is configured.
+
 ## What is real, simulated, and limited
 
 | Capability | Status | Details |
@@ -54,5 +71,6 @@ On first launch, the app seeds:
 | FraudSOS rule engine & draft builder | Real (local) | Transparent pattern matching, entity extraction, interactive checklist, and editable `.txt` complaint export. Risk score is a demo indicator, **not** proof of fraud. |
 | Multilingual prompt-injection detector | Limited | Rule-based detector covering common English, Hindi, Kannada, and Hinglish attack cues. Can miss novel, paraphrased, or encoded attacks and can trigger false positives. |
 | Screenshot OCR | Limited | Supplied synthetic screenshots load companion text locally. Arbitrary uploaded screenshots show a temporary local preview with a clear manual text-entry fallback. |
-| Takedown tracking & platform scanning | Simulated | Zero real platforms, banks, or government agencies are scanned or contacted. Status updates are local simulations and do **not** remove real content. |
-| Persistence | Real (local) | Demo cases, drafts, fingerprints, and event logs are stored in browser `localStorage` with a one-click reset control. |
+| Report & Escalate submission & follow-ups | Simulated | No emails, APIs, banks, platforms, or government agencies are contacted. Submissions return demo reference numbers and are clearly labeled *“Demo only — not sent externally.”* |
+| Takedown tracking & platform scanning | Simulated | Zero real platforms are scanned or notified. Status updates are local simulations and do **not** remove real content. |
+| Persistence | Real (local / optional cloud) | Guest Demo Mode uses `localStorage`; optional Google Sign-In stores each user's private records in Firestore under owner-isolated security rules. |
